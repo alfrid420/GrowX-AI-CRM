@@ -1,155 +1,150 @@
-# GrowX Mini AI-native CRM
+# GrowX Mini AI CRM
 
-A **chat-only CRM** built for the **AI/ML Engineer Intern** task at **GrowX Labs** (Candidate: **Monu Mishra**).
+**A chat-only CRM where every record change happens through conversation — no forms, no edit buttons.**
 
-There are **no forms and no buttons** for creating, editing, or deleting records. You just chat in plain English, and the AI agent handles everything safely using **only two tables: `leads` and `deals`**.
+Built by **Monu Mishra** for the AI/ML Engineer Intern assessment at **GrowX Labs**.
+
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-zero-blue)
+![Tests](https://img.shields.io/badge/tests-10%2F10%20passing-brightgreen)
+
+**Live demo:** https://growx-ai-crm.onrender.com
+*(free Render tier — the first load can take up to a minute to wake up)*
 
 ---
 
-## Live Demo
+## The idea
 
-> **Live Hosting:** Ready for 1-click free deployment on **Render** (`render.yaml` included).  
-> Once deployed, add your live URL here: `https://growx-ai-crm.onrender.com`
+Most CRMs make you hunt through forms and tables. This one has exactly **two tables — `leads` and `deals`** — and one way to change them: plain-English chat.
 
----
+> "Which deals are stuck this week?"
+> "Add Ravi from ABC Motors as a new lead."
+> "Move the ABC deal to negotiation."
+> "Remove the duplicate ABC lead."
 
-## What It Can Do
+The agent reads, creates, updates, deletes and restores records — but the safety rules live in **backend code, not in the prompt**, so they hold even if the AI is tricked or unavailable.
 
-| Action | Example Chat Message | What Happens |
+## What it can do
+
+| Action | Example message | What happens |
 | --- | --- | --- |
-| **Read** | `"Which deals are stuck this week?"` | Shows open deals with no activity for 7+ days (only ones you are allowed to see). |
-| **Create** | `"Add Ravi from ABC Motors as a new lead."` | Creates the lead under your name and logs before/after values. |
-| **Update** | `"Move the ABC deal to negotiation."` | Updates the deal stage and logs exact before/after values. |
-| **Delete** | `"Remove the duplicate ABC lead."` | **Never deletes directly.** Shows a preview and waits for you to reply **`yes`**. Then moves it to the **Bin**. |
-| **Restore** | `"Restore L-102"` | Brings a deleted record back from the **Bin**. |
-| **Ask, Don't Guess** | `"Add Suresh as a new lead"` | Missing company name → asks **one short question** instead of guessing. |
+| **Read** | `"Which deals are stuck this week?"` | Open deals with no activity for 7+ days, scoped to your role |
+| **Create** | `"Add Ravi from ABC Motors as a new lead."` | Creates the lead under your name, logs before/after |
+| **Update** | `"Move the ABC deal to negotiation."` | Updates the stage, logs exact before/after values |
+| **Delete** | `"Remove the duplicate ABC lead."` | Shows a preview and waits for you to reply **`yes`** — then soft-deletes to the Bin |
+| **Restore** | `"Restore L-102"` | Brings a binned record back |
+| **Ask, don't guess** | `"Add Suresh as a new lead"` | Missing company → asks one short question instead of inventing data |
 
----
+## Safety, enforced in code
 
-## Safety & Privacy (Built Into Code, Not Just Prompts)
+1. **Role-based access, checked before the agent reads anything**
+   - **CEO** (Ananya Verma) sees all leads and deals.
+   - **Salesperson** (Arjun Mehta / Priya Nair) sees only their own.
+   - `"Show Priya's deals"` or `"Delete D-203"` as Arjun → blocked with `ACCESS_DENIED`.
+2. **Two-step delete** — preview first, explicit `yes` to confirm (`no` cancels), and deletion is a **soft delete** into a Bin. Nothing is ever permanently erased.
+3. **Full audit log** — who asked, their role, what changed, and the values before and after.
+4. **Privacy by design** — Groq (`llama-3.3-70b-versatile`) is used *only* to turn a sentence into a strict JSON intent. **No CRM records, emails, or phone numbers are ever sent to the LLM.** All checks run in this backend. With no `GROQ_API_KEY` set (or Groq down), the app falls back to local rule-based parsing and keeps working.
 
-1. **Two access layers enforced in code BEFORE the agent reads data:**
-   - **CEO** (`Ananya Verma`) → sees all leads and all deals.
-   - **Salesperson** (`Arjun Mehta` / `Priya Nair`) → sees **only their own** leads and deals.
-   - Even if someone tries `"Show Priya's deals"` or `"Delete D-203"`, the server blocks it (`ACCESS_DENIED`).
-2. **Safe delete in 3 steps:**
-   - The agent creates a delete *request* preview.
-   - You must reply **`yes`** in chat (replying **`no`** cancels safely).
-   - Deleting is a **soft delete** into a **Bin** — nothing is permanently erased, and any record can be restored.
-3. **Full Audit Log:**
-   - Tracks **who asked**, **their role**, **what changed**, and the **values before and after**.
-4. **Groq AI Privacy:**
-   - Uses **Groq** (`llama-3.3-70b-versatile`) *only* to turn your sentence into a strict JSON intent.
-   - **No CRM records, customer emails, phone numbers, or other users' data are ever sent to Groq.**
-   - All security checks run in our own backend code.
-   - If no `GROQ_API_KEY` is set (or Groq is down), the app **automatically falls back** to local rule-based parsing so it always works.
+## How it works
 
----
-
-## How to Run Locally (Zero Dependencies)
-
-No `npm install` needed — uses only built-in Node.js modules (requires **Node.js >= 18**).
-
-```bash
-# 1. Clone the repo
-git clone https://github.com/<your-username>/growx-ai-crm.git
-cd growx-ai-crm
-
-# 2. (Optional) Enable Groq AI
-cp .env.example .env
-# Then add your GROQ_API_KEY inside .env
-# (Without a key, the app still works using local rules!)
-
-# 3. Start the server
-npm start
-# Open http://localhost:3000
-
-# 4. Run the 10-request test suite
-npm test
+```mermaid
+flowchart LR
+    U[User chat] --> S[server.js<br/>zero-dependency HTTP]
+    S --> A[src/agent.js<br/>intent + safety gates]
+    A -. sentence only .-> G[Groq LLM<br/>JSON intent]
+    A --> D[src/db.js<br/>leads + deals, RBAC,<br/>bin, audit log]
+    D --> U
 ```
 
-> **Note:** Never commit your `.env` file. It is already listed in `.gitignore`.
+There are intentionally **no POST/PUT/DELETE endpoints for leads or deals** — every mutation must go through the agent and its safety gates. The side panels (Audit Log / Scoped View / Bin) are read-only.
 
----
+## Run it locally
 
-## How to Test It Yourself (Quick Guide)
+Zero dependencies — nothing to install. Requires **Node.js >= 18**.
 
-1. Open the app — you start as **Arjun Mehta (Salesperson)**.
-2. Click or type:
-   - `"Which deals are stuck this week?"` → sees only Arjun's stuck deals (`D-201`, `D-202`).
-   - `"Add Ravi from ABC Motors as a new lead."` → creates a new lead.
-   - `"Move the ABC deal to negotiation."` → updates `D-201` and logs the change in the **Audit Log** tab.
-   - `"Remove the duplicate ABC lead."` → previews `L-102` and waits without deleting.
-   - `"yes"` → moves `L-102` to the **Bin** tab.
-   - `"Restore L-102"` → restores it from the Bin.
-   - `"Add Suresh as a new lead"` → asks one clarifying question for the company name.
-   - `"Show Priya's deals"` → blocked (`ACCESS_DENIED`).
-3. Switch to **Ananya Verma (CEO)** in the left sidebar and type `"Show pipeline summary"` → sees **all** leads and deals across the whole team.
-4. Click **Reset Sample Data** anytime to start fresh.
+```bash
+git clone https://github.com/alfrid420/GrowX-AI-CRM.git
+cd GrowX-AI-CRM
 
----
+# Optional: enable Groq parsing (works without it, using local rules)
+cp .env.example .env   # then add your GROQ_API_KEY
 
-## 10 Test Requests & Results (`npm test`)
+npm start              # open http://localhost:3000
+npm test               # run the 10-request test suite
+```
 
-**Result: 10 / 10 passed**
+> Never commit your `.env` — it is already in `.gitignore`.
 
-| # | Role | Prompt | What Happened | Result |
-| - | --- | --- | --- | --- |
-| 1 | Salesperson | `"Which deals are stuck this week?"` | Returns only Arjun's stuck deals (`D-201`, `D-202`) | PASS |
-| 2 | Salesperson | `"Add Ravi from ABC Motors as a new lead."` | Creates lead + logs `before: null`, `after: {...}` | PASS |
-| 3 | Salesperson | `"Move the ABC deal to negotiation."` | Updates `D-201` stage `proposal → negotiation` | PASS |
-| 4 | Salesperson | `"Remove the duplicate ABC lead."` | Shows preview for `L-102`; **not deleted yet** | PASS |
-| 5 | Salesperson | `"yes"` | Soft-deletes `L-102` into the Bin | PASS |
-| 6 | Salesperson | `"Restore L-102"` | Restores `L-102` back to active | PASS |
-| 7 | Salesperson | `"Add Suresh as a new lead"` | Asks 1 clarifying question (company) | PASS |
-| 8 | Salesperson | `"Show Priya's deals"` | Blocked by RBAC (`ACCESS_DENIED`) | PASS |
-| 9 | Salesperson | `"Delete D-203"` | Blocked by RBAC (`ACCESS_DENIED`) | PASS |
-| 10 | CEO | `"Show pipeline summary"` | Shows all 5 deals and all leads across all reps | PASS |
+## Try it yourself (2 minutes)
 
----
+You start as **Arjun Mehta (Salesperson)**. Type, in order:
 
-## What Failed Initially & What I Would Improve
+1. `"Which deals are stuck this week?"` → only Arjun's stuck deals (`D-201`, `D-202`)
+2. `"Add Ravi from ABC Motors as a new lead."` → new lead created
+3. `"Move the ABC deal to negotiation."` → `D-201` updated, change appears in the **Audit Log**
+4. `"Remove the duplicate ABC lead."` → preview of `L-102`, **not deleted yet**
+5. `"yes"` → `L-102` moves to the **Bin**
+6. `"Restore L-102"` → back to active
+7. `"Add Suresh as a new lead"` → asks which company
+8. `"Show Priya's deals"` → blocked (`ACCESS_DENIED`)
 
-### Two bugs caught during testing (and fixed)
-1. **Duplicate lead lookup failed on full sentences:** Searching with the entire prompt (`"Remove the duplicate ABC lead."`) returned zero matches. Fixed by extracting keywords and ignoring filler words (`remove`, `duplicate`, etc.).
-2. **Clarification state leaked into the next command:** After asking `"which company is Suresh from?"`, typing a brand-new command (`"Show Priya's deals"`) was treated as the company name. Fixed by clearing pending clarifications when a new command verb is detected.
+Then switch to **Ananya Verma (CEO)** in the sidebar and ask `"Show pipeline summary"` — she sees every lead and deal across the team. **Reset Sample Data** restores the starting data anytime.
 
-### What I would improve for real production
-1. **Real login (JWT / sessions):** The demo uses a role switcher header (`x-user-id`) so testers can switch between CEO and Salesperson easily. In production, replace it with signed JWTs or secure session cookies.
-2. **PostgreSQL with Row-Level Security (RLS):** Swap `src/db.js` to Postgres so database-level rules back up our code-level RBAC.
-3. **Append-only audit log:** Prevent any edits or deletes to historical audit entries.
-4. **Fuzzy duplicate matching:** Catch near-duplicates like `"ABC Motor"` vs `"ABC Motors"`.
+## Test results — 10 / 10 passed
 
----
+`npm test` runs the full assessment suite end to end:
 
-## Free Hosting Deploy (Render — 2 Minutes)
+| # | Role | Prompt | Result |
+| - | --- | --- | --- |
+| 1 | Salesperson | `"Which deals are stuck this week?"` | Only Arjun's stuck deals (`D-201`, `D-202`) — PASS |
+| 2 | Salesperson | `"Add Ravi from ABC Motors as a new lead."` | Lead created, `before: null` → `after: {...}` logged — PASS |
+| 3 | Salesperson | `"Move the ABC deal to negotiation."` | `D-201` stage `proposal → negotiation` — PASS |
+| 4 | Salesperson | `"Remove the duplicate ABC lead."` | Preview for `L-102`, not deleted yet — PASS |
+| 5 | Salesperson | `"yes"` | Soft-deleted into the Bin — PASS |
+| 6 | Salesperson | `"Restore L-102"` | Restored to active — PASS |
+| 7 | Salesperson | `"Add Suresh as a new lead"` | One clarifying question (company) — PASS |
+| 8 | Salesperson | `"Show Priya's deals"` | Blocked by RBAC (`ACCESS_DENIED`) — PASS |
+| 9 | Salesperson | `"Delete D-203"` | Blocked by RBAC (`ACCESS_DENIED`) — PASS |
+| 10 | CEO | `"Show pipeline summary"` | All 5 deals and all leads across reps — PASS |
 
-This repo includes [`render.yaml`](./render.yaml) for one-click deployment on [Render](https://render.com):
-1. Push this repo to GitHub.
-2. On Render, click **New → Blueprint** (or **New → Web Service**) and select this repo.
-3. Runtime: **Node** · Build Command: *(leave empty — zero dependencies!)* · Start Command: `npm start`.
-4. *(Optional)* Add `GROQ_API_KEY` in Render's **Environment Variables** tab.
-5. Share the generated `https://...onrender.com` URL with the tester.
+## What failed first, and what I would improve
 
----
+**Two bugs caught in testing (fixed):**
 
-## Project Structure
+1. **Duplicate-lead lookup failed on full sentences.** Searching with the whole prompt (`"Remove the duplicate ABC lead."`) matched nothing. Fixed by extracting keywords and ignoring filler words (`remove`, `duplicate`, …).
+2. **Clarification state leaked into the next command.** After `"which company is Suresh from?"`, a fresh command like `"Show Priya's deals"` was treated as the company name. Fixed by clearing pending clarifications when a new command is detected.
+
+**For real production, I would add:**
+
+1. **Real login (JWT / sessions)** — the demo uses a role-switcher header (`x-user-id`) so testers can switch CEO/Salesperson easily; production needs signed tokens or secure cookies.
+2. **PostgreSQL with Row-Level Security** — database-level rules backing up the code-level RBAC.
+3. **Append-only audit log** — no edits or deletes to historical entries.
+4. **Fuzzy duplicate matching** — catch near-duplicates like `"ABC Motor"` vs `"ABC Motors"`.
+
+## Deploy (Render)
+
+`render.yaml` is included for one-click deployment:
+
+1. On [Render](https://render.com): **New → Blueprint**, select this repo.
+2. Runtime **Node**, build command empty (zero dependencies), start command `npm start`.
+3. Optional: add `GROQ_API_KEY` under **Environment Variables**.
+
+## Project structure
 
 ```text
-growx-crm/
+GrowX-AI-CRM/
 ├── server.js          # Zero-dependency HTTP server + .env loader
 ├── src/
-│   ├── db.js          # 2-table schema (leads, deals), RBAC, audit log
-│   ├── llm.js         # Groq intent parser (sends no DB records!)
+│   ├── db.js          # leads/deals schema, RBAC scoping, bin, audit log
+│   ├── llm.js         # Groq intent parser (sends no DB records)
 │   └── agent.js       # Safety gates, 2-step delete, clarification, fallback
 ├── public/
-│   ├── index.html     # Chat-only CRM UI + read-only inspector
+│   ├── index.html     # Chat UI + read-only inspector panels
 │   ├── styles.css     # Dark-mode styling
 │   └── app.js         # Frontend logic + XSS escaping
 ├── tests/
-│   └── run_tests.js   # 10-request automated assessment test suite
-├── .env.example       # Template for GROQ_API_KEY (safe to commit)
-├── .gitignore         # Keeps .env and runtime store out of GitHub
-├── render.yaml        # Free Render hosting blueprint
-└── package.json       # Scripts: npm start / npm test
+│   └── run_tests.js   # 10-request assessment test suite
+├── .env.example       # GROQ_API_KEY template (safe to commit)
+├── render.yaml        # Render deployment blueprint
+└── package.json       # npm start / npm test
 ```
