@@ -1,0 +1,9 @@
+node_modules/
+.env
+data/crm_store.json
+*.raw
+*.tmp
+.DS_Store
+build_pdf.py
+build_full_pdf.py
+GrowX_CRM_Interview_Guide.html

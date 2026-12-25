@@ -1,0 +1,16 @@
+{
+  "name": "growx-ai-crm",
+  "version": "1.0.0",
+  "description": "Mini AI-native CRM — Task for the AI/ML Engineer Intern role at GrowX Labs (Candidate: Monu Mishra)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/run_tests.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "Monu Mishra",
+  "license": "MIT"
+}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrowX AI CRM — Chat-Native CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Identity & Access Layer Switcher + Read-only Context -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">G</div>
+        <div class="brand-text">
+          <span class="brand-name">GrowX AI CRM</span>
+          <span class="brand-sub">Chat-Native · 2-Table Schema</span>
+        </div>
+      </div>
+
+      <section class="panel-section">
+        <div class="section-label">Active Access Layer</div>
+        <div id="userList" class="user-list"></div>
+        <div id="scopeBadge" class="scope-badge"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-label">Safety Guarantees</div>
+        <ul class="safety-list">
+          <li><span class="dot green"></span> No forms or record buttons</li>
+          <li><span class="dot green"></span> RBAC checked before agent reads</li>
+          <li><span class="dot amber"></span> Delete requires explicit <code>yes</code></li>
+          <li><span class="dot blue"></span> Soft-delete Bin + restore</li>
+          <li><span class="dot purple"></span> Full before/after audit log</li>
+        </ul>
+      </section>
+
+      <section class="panel-section sidebar-footer">
+        <div class="schema-pill">Tables: <code>leads</code> · <code>deals</code></div>
+        <button id="resetBtn" class="ghost-btn" title="Reset sample data to initial state">Reset Sample Data</button>
+      </section>
+    </aside>
+
+    <!-- Center: Chat-Only CRM Workspace -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div>
+          <h1 id="chatTitle">AI CRM Assistant</h1>
+          <p id="chatSubtitle" class="chat-subtitle">Ask anything about your leads and deals. No forms, no buttons — just chat.</p>
+        </div>
+        <div class="header-metrics">
+          <div class="metric-chip"><span class="m-label">Leads</span><strong id="metricLeads">0</strong></div>
+          <div class="metric-chip"><span class="m-label">Deals</span><strong id="metricDeals">0</strong></div>
+          <div class="metric-chip"><span class="m-label">Bin</span><strong id="metricBin">0</strong></div>
+        </div>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <div class="prompt-suggestions" id="suggestions">
+        <button class="suggestion-chip" data-prompt="Which deals are stuck this week?">Which deals are stuck this week?</button>
+        <button class="suggestion-chip" data-prompt="Add Ravi from ABC Motors as a new lead.">Add Ravi from ABC Motors as a new lead.</button>
+        <button class="suggestion-chip" data-prompt="Move the ABC deal to negotiation.">Move the ABC deal to negotiation.</button>
+        <button class="suggestion-chip" data-prompt="Remove the duplicate ABC lead.">Remove the duplicate ABC lead.</button>
+        <button class="suggestion-chip" data-prompt="Show pipeline summary">Pipeline summary</button>
+      </div>
+
+      <form id="chatForm" class="chat-composer" autocomplete="off">
+        <input
+          id="chatInput"
+          type="text"
+          placeholder="Message your CRM... (e.g. 'Which deals are stuck this week?')"
+          aria-label="CRM Chat Message"
+        />
+        <button id="sendBtn" type="submit" aria-label="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </main>
+
+    <!-- Right Rail: Read-Only Transparency Inspector (Audit Log, Scoped Tables, Bin) -->
+    <aside class="inspector">
+      <div class="inspector-tabs">
+        <button class="tab-btn active" data-tab="audit">Audit Log</button>
+        <button class="tab-btn" data-tab="data">Scoped View</button>
+        <button class="tab-btn" data-tab="bin">Bin <span id="binBadge" class="tab-count">0</span></button>
+      </div>
+
+      <div id="tab-audit" class="tab-content active">
+        <div class="inspector-note">Read-only log of who asked, what changed, and values before/after.</div>
+        <div id="auditList" class="audit-list"></div>
+      </div>
+
+      <div id="tab-data" class="tab-content">
+        <div class="inspector-note">Read-only snapshot filtered server-side by your role before the agent sees data.</div>
+        <div id="scopedData"></div>
+      </div>
+
+      <div id="tab-bin" class="tab-content">
+        <div class="inspector-note">Soft-deleted records. To restore any item, type <code>restore &lt;ID&gt;</code> in chat.</div>
+        <div id="binList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: growx-ai-crm
+    runtime: node
+    plan: free
+    buildCommand: "echo Zero dependencies — ready to start"
+    startCommand: "npm start"
+    envVars:
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_API_KEY
+        sync: false
