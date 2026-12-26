@@ -3,7 +3,7 @@
 **Live demo (hosted, try it):** https://growx-ai-crm.onrender.com
 Note: free hosting may take ~30-50 seconds to wake up on first open. Green header = Groq (llama-3.3-70b-versatile) active.
 
-**Demo recording:** GrowX_CRM_Demo.mp4 in this repo (4 min 55 sec).
+**Demo recording (4 min 55 sec, watch online):** https://drive.google.com/file/d/1aSeR7Xv5tL297dKedV-8S4SkzNJzvCpw/view?usp=drivesdk
 
 ## 10 test requests to try
 1. Which deals are stuck with no follow-up?
