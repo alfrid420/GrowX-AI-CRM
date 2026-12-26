@@ -800,6 +800,27 @@ async function handleChatMessage({ user, message }) {
     };
   }
 
+
+  // --- 4D2. CONVERT LEAD TO DEAL ---
+  if (/\b(convert|move|turn|promote)\b/i.test(lower) && /\blead\b/i.test(lower) && /\bdeal\b/i.test(lower)) {
+    const matches = matchRecords(visibleLeads, raw, ['id', 'name', 'company', 'email']);
+    if (matches.length !== 1) {
+      return { reply: matches.length ? `Which lead should I convert? (${matches.map(d=>`\`${d.id}\` ${d.name} - ${d.company}`).join(', ')})` : 'I could not find that lead in your scope. Please give the exact lead ID.', intent:'CLARIFICATION_NEEDED', access, auditEvent:null, records:matches.slice(0,3), pendingDelete:null };
+    }
+    const lead = db.leads.find(l=>l.id===matches[0].id);
+    const existing = visibleDeals.find(d=>d.lead_id===lead.id);
+    if (existing) return { reply:`Lead **${lead.id}** (${lead.name}) is already converted to deal **${existing.id}** (*${existing.title}*, stage \`${existing.stage}\`).`, intent:'CONVERT_LEAD_TO_DEAL', access, auditEvent:null, records:[existing], pendingDelete:null };
+    const parsed = parseAddDeal(raw);
+    const beforeLead = {...lead};
+    lead.status='qualified'; lead.updated_at=new Date().toISOString();
+    const newDeal={id:nextId(db,'deal'),title:`${lead.company} Deal`,company:lead.company,value:parsed.value||250000,stage:extractStage(raw)||'discovery',owner:lead.owner,lead_id:lead.id,last_activity_at:new Date().toISOString(),expected_close:'2027-02-15',notes:`Converted from lead ${lead.id} (${lead.name}) via AI CRM chat.`,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),deleted_at:null,deleted_by:null};
+    db.deals.push(newDeal);
+    logAudit(db,{actor:user.name,role:user.role,action:'UPDATE',table:'leads',record_id:lead.id,raw_request:raw,before:beforeLead,after:{...lead}});
+    const audit=logAudit(db,{actor:user.name,role:user.role,action:'CREATE',table:'deals',record_id:newDeal.id,raw_request:raw,before:null,after:newDeal});
+    saveDB(db);
+    return { reply:`Converted lead **${lead.id}** (${lead.name}, ${lead.company}) to deal **${newDeal.id}**: **${newDeal.title}** · **${formatINR(newDeal.value)}** · stage \`${newDeal.stage}\`. Lead status is now \`qualified\`.`, intent:'CONVERT_LEAD_TO_DEAL', access:makeAccessBanner(user,visibleLeads.length,scopeRecords(db.deals,user).length), auditEvent:audit, records:[newDeal], pendingDelete:null };
+  }
+
   // --- 4E. UPDATE DEAL OR LEAD ---
   if (/\b(move|update|change|set|mark|advance|promote|qualify|bump|close)\b/i.test(lower)) {
     const wantsLead = /\blead\b/i.test(lower) && !/\bdeal\b/i.test(lower);
