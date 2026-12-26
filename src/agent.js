@@ -803,7 +803,8 @@ async function handleChatMessage({ user, message }) {
 
   // --- 4D2. CONVERT LEAD TO DEAL ---
   if (/\b(convert|move|turn|promote)\b/i.test(lower) && (/\blead\b/i.test(lower) || /\bl-?\d+\b/i.test(lower)) && /\bdeals?\b/i.test(lower)) {
-    const matches = matchRecords(visibleLeads, raw, ['id', 'name', 'company', 'email']);
+    const idMatch = raw.match(/\bl-?(\d+)\b/i);
+    const matches = idMatch ? visibleLeads.filter(l=>l.id.toLowerCase()==='l-'+idMatch[1]) : matchRecords(visibleLeads, raw, ['id', 'name', 'company', 'email']);
     if (matches.length !== 1) {
       return { reply: matches.length ? `Which lead should I convert? (${matches.map(d=>`\`${d.id}\` ${d.name} - ${d.company}`).join(', ')})` : 'I could not find that lead in your scope. Please give the exact lead ID.', intent:'CLARIFICATION_NEEDED', access, auditEvent:null, records:matches.slice(0,3), pendingDelete:null };
     }
