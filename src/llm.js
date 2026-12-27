@@ -9,7 +9,7 @@
  */
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+const DEFAULT_MODEL = 'openai/gpt-oss-20b';
 
 function getGroqConfig() {
   const apiKey = (process.env.GROQ_API_KEY || '').trim();
@@ -78,6 +78,8 @@ async function parseIntentWithGroq(userMessage, { timeoutMs = 8000 } = {}) {
       body: JSON.stringify({
         model,
         temperature: 0,
+        // gpt-oss models reason by default; low effort keeps intent parsing fast.
+        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
