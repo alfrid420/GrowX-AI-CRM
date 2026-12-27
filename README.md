@@ -43,7 +43,7 @@ The agent reads, creates, updates, deletes and restores records — but the safe
    - `"Show Priya's deals"` or `"Delete D-203"` as Arjun → blocked with `ACCESS_DENIED`.
 2. **Two-step delete** — preview first, explicit `yes` to confirm (`no` cancels), and deletion is a **soft delete** into a Bin. Nothing is ever permanently erased.
 3. **Full audit log** — who asked, their role, what changed, and the values before and after.
-4. **Privacy by design** — Groq (`llama-3.3-70b-versatile`) is used *only* to turn a sentence into a strict JSON intent. **No CRM records, emails, or phone numbers are ever sent to the LLM.** All checks run in this backend. With no `GROQ_API_KEY` set (or Groq down), the app falls back to local rule-based parsing and keeps working.
+4. **Privacy by design** — Groq (`openai/gpt-oss-20b`) is used *only* to turn a sentence into a strict JSON intent. **No CRM records, emails, or phone numbers are ever sent to the LLM.** All checks run in this backend. With no `GROQ_API_KEY` set (or Groq down), the app falls back to local rule-based parsing and keeps working.
 
 ## How it works
 
