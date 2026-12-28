@@ -1,7 +1,9 @@
+// Uses Node's built-in assert module and imports our DB reset + AI agent
 const assert = require('assert');
 const { resetDB, loadDB, getUserById } = require('../src/db');
 const { handleChatMessage } = require('../src/agent');
 
+// Runs the 10-request assessment test suite covering CRUD, 2-step delete, RBAC, and clarification
 async function runTests() {
   resetDB();
 
@@ -124,6 +126,7 @@ async function runTests() {
     }
   ];
 
+  // Loops through all 10 test cases sequentially and prints PASS/FAIL for each
   let passed = 0;
   console.log('\n=== GrowX Mini AI-native CRM — 10-Request Assessment Test Suite ===\n');
   for (const tc of cases) {

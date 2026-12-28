@@ -1,3 +1,4 @@
+// File-system helpers and paths for storing our CRM JSON database on disk
 const fs = require('fs');
 const path = require('path');
 
@@ -11,6 +12,7 @@ const USERS = [
   { id: 'u_sp2', name: 'Priya Nair', role: 'Salesperson', title: 'Account Executive', avatar: 'PN' }
 ];
 
+// Initial sample CRM data: strictly 2 domain tables (leads and deals) + internal audit/pending state
 const INITIAL_DATA = {
   // ONLY TWO DOMAIN TABLES: leads and deals
   leads: [
@@ -209,6 +211,7 @@ const INITIAL_DATA = {
   counters: { lead: 106, deal: 205, audit: 1000 }
 };
 
+// Makes sure the data/ folder and crm_store.json file exist before reading or writing
 function ensureStore() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -218,22 +221,26 @@ function ensureStore() {
   }
 }
 
+// Loads the entire CRM database from crm_store.json into memory
 function loadDB() {
   ensureStore();
   return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
 }
 
+// Saves the updated CRM database back to crm_store.json on disk
 function saveDB(db) {
   ensureStore();
   fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
 }
 
+// Resets the CRM back to the clean initial sample data (used by tests and Reset button)
 function resetDB() {
   ensureStore();
   fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_DATA, null, 2), 'utf8');
   return loadDB();
 }
 
+// Finds a user account object by ID (returns null if invalid)
 function getUserById(userId) {
   return USERS.find(u => u.id === userId) || null;
 }
@@ -258,6 +265,7 @@ function scopeRecords(records, user, { includeDeleted = false } = {}) {
   return [];
 }
 
+// Checks if a single user is allowed to access/modify one specific record
 function canAccessRecord(record, user) {
   if (!record || !user) return false;
   if (user.role === 'CEO') return true;
@@ -265,12 +273,14 @@ function canAccessRecord(record, user) {
   return false;
 }
 
+// Generates the next sequential ID for leads (L-xxx), deals (D-xxx), or audit logs (AUD-xxx)
 function nextId(db, kind) {
   db.counters[kind] = (db.counters[kind] || 100) + 1;
   const prefix = kind === 'lead' ? 'L' : kind === 'deal' ? 'D' : 'AUD';
   return `${prefix}-${db.counters[kind]}`;
 }
 
+// Writes an entry to audit_log with who asked, what changed, and before/after snapshots
 function logAudit(db, { actor, role, action, table, record_id, raw_request, before, after }) {
   const entry = {
     id: nextId(db, 'audit'),
@@ -288,6 +298,7 @@ function logAudit(db, { actor, role, action, table, record_id, raw_request, befo
   return entry;
 }
 
+// Exports all database, RBAC, and audit functions for server.js and agent.js
 module.exports = {
   USERS,
   loadDB,

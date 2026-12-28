@@ -1,7 +1,9 @@
+// Load Node.js built-in modules (zero external npm packages needed)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
+// Load our database/RBAC helpers, AI CRM agent, and Groq LLM parser
 const {
   USERS,
   loadDB,
@@ -30,9 +32,11 @@ const { getGroqConfig } = require('./src/llm');
   }
 })();
 
+// Server port (uses Render/cloud PORT if provided, otherwise 3000) and static frontend folder
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
+// Maps file extensions to HTTP Content-Type headers so the browser renders files properly
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -43,6 +47,7 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+// Helper: sends a JSON response and tells browsers not to cache sensitive CRM data
 function sendJSON(res, statusCode, payload) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -51,6 +56,7 @@ function sendJSON(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
+// Helper: reads incoming POST request body safely, rejects payloads > 1 MB, and parses JSON
 function readJSONBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
@@ -73,6 +79,7 @@ function readJSONBody(req) {
   });
 }
 
+// Helper: identifies which user (CEO or Salesperson) is making the request
 function resolveUser(req, parsedUrl, body) {
   const userId =
     req.headers['x-user-id'] ||
@@ -82,6 +89,7 @@ function resolveUser(req, parsedUrl, body) {
   return getUserById(String(userId));
 }
 
+// Helper: serves frontend files from public/ and blocks path traversal attacks (e.g. ../../.env)
 function serveStatic(res, pathname) {
   const safePath = pathname === '/' ? '/index.html' : pathname;
   const fullPath = path.normalize(path.join(PUBLIC_DIR, safePath));
@@ -108,6 +116,7 @@ function serveStatic(res, pathname) {
   });
 }
 
+// Main HTTP server: routes every incoming request to the right API or static file
 const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsedUrl.pathname;
@@ -192,6 +201,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Starts the HTTP server and prints active AI engine, 2-table schema, and safety summary
 server.listen(PORT, () => {
   const groq = getGroqConfig();
   console.log(`\nGrowX Mini AI-native CRM running at http://localhost:${PORT}`);

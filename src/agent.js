@@ -1,3 +1,4 @@
+// Import database/RBAC/audit helpers and Groq LLM parser
 const {
   loadDB,
   saveDB,
@@ -8,24 +9,29 @@ const {
 } = require('./db');
 const { getGroqConfig, parseIntentWithGroq } = require('./llm');
 
+// Allowed deal stages, lead statuses, and idle-day threshold for "stuck" deals
 const DEAL_STAGES = ['discovery', 'proposal', 'negotiation', 'won', 'lost'];
 const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'disqualified'];
 const STALE_DAYS_THRESHOLD = 7;
 
+// Calculates how many days have passed since a deal's last activity
 function daysSince(isoString) {
   const now = new Date('2026-12-24T15:30:00.000Z').getTime();
   const then = new Date(isoString).getTime();
   return Math.max(0, Math.floor((now - then) / (1000 * 60 * 60 * 24)));
 }
 
+// Formats a number as Indian Rupees (e.g. ₹4,50,000)
 function formatINR(amount) {
   return '₹' + Number(amount || 0).toLocaleString('en-IN');
 }
 
+// Lowercases and trims text for consistent matching
 function normalizeText(str) {
   return String(str || '').toLowerCase().trim();
 }
 
+// Splits a sentence into meaningful keywords by removing filler words like "the", "from", "lead"
 function tokenize(str) {
   return normalizeText(str)
     .replace(/[^a-z0-9\s-]/g, ' ')
@@ -33,6 +39,7 @@ function tokenize(str) {
     .filter(w => w.length >= 2 && !['the', 'from', 'and', 'for', 'with', 'this', 'that', 'lead', 'leads', 'deal', 'deals', 'new', 'please', 'can', 'you', 'show', 'list', 'all', 'my', 'our'].includes(w));
 }
 
+// Finds matching leads/deals by exact ID first (e.g. L-102), or by keyword score
 function matchRecords(records, queryText, fields) {
   const q = normalizeText(queryText);
   // First check exact ID match (e.g. L-102, D-201)
@@ -60,6 +67,7 @@ function matchRecords(records, queryText, fields) {
   return scored.filter(s => s.score === topScore).map(s => s.record);
 }
 
+// Groups leads by (name + company) and flags newer copies as duplicates (keeping the oldest)
 function findDuplicateLeads(leads, companyHint) {
   const tokens = tokenize(companyHint).filter(t => !['remove', 'delete', 'duplicate', 'duplicates', 'dup', 'trash', 'bin', 'drop', 'erase'].includes(t));
   const scoped = tokens.length > 0
@@ -88,6 +96,7 @@ function findDuplicateLeads(leads, companyHint) {
   return duplicates;
 }
 
+// Extracts a deal stage (discovery, proposal, negotiation, won, lost) from user text
 function extractStage(text) {
   const t = normalizeText(text);
   for (const s of DEAL_STAGES) {
@@ -98,6 +107,7 @@ function extractStage(text) {
   return null;
 }
 
+// Extracts a lead status (new, contacted, qualified, disqualified) from user text
 function extractLeadStatus(text) {
   const t = normalizeText(text);
   for (const s of LEAD_STATUSES) {
@@ -106,6 +116,7 @@ function extractLeadStatus(text) {
   return null;
 }
 
+// Extracts rupee values including Indian units like "5 lakh", "1.2 cr", or "80k"
 function extractDealValue(text) {
   // Matches e.g. "5 lakh", "5L", "₹800000", "8,50,000", "1.2 cr"
   const lower = normalizeText(text);
@@ -120,6 +131,7 @@ function extractDealValue(text) {
   return null;
 }
 
+// Parses "Add <name> from <company> as a new lead" into { name, company }
 function parseAddLead(message) {
   // Patterns:
   // "Add Ravi from ABC Motors as a new lead."
@@ -142,6 +154,7 @@ function parseAddLead(message) {
   return { name: null, company: null };
 }
 
+// Parses "Add a deal for <company> worth <amount>" into { company, value, stage }
 function parseAddDeal(message) {
   const cleaned = message.trim().replace(/[.!?]+$/, '');
   const value = extractDealValue(cleaned);
@@ -152,6 +165,7 @@ function parseAddDeal(message) {
   return { company, value, stage };
 }
 
+// Builds a small summary object showing the user's role and how many records they can see
 function makeAccessBanner(user, leadsCount, dealsCount) {
   return {
     actor: user.name,
@@ -1245,6 +1259,7 @@ async function handleChatMessage({ user, message }) {
   };
 }
 
+// Creates a pending delete preview (never deletes directly) and asks the user to reply "yes" or "no"
 function createDeleteRequest(db, user, sessionKey, table, record, raw, access) {
   const label = table === 'leads'
     ? `${record.name} (${record.company}, ${record.email})`
@@ -1282,6 +1297,7 @@ function createDeleteRequest(db, user, sessionKey, table, record, raw, access) {
   };
 }
 
+// Safely executes a structured JSON intent parsed by Groq using ONLY pre-scoped (RBAC-filtered) records
 function executeGroqIntent({ db, user, sessionKey, raw, lower, groqIntent, visibleLeads, visibleDeals, binnedLeads, binnedDeals, access }) {
   const intent = String(groqIntent.intent || '').toUpperCase();
 
@@ -1482,6 +1498,7 @@ function executeGroqIntent({ db, user, sessionKey, raw, lower, groqIntent, visib
   return null;
 }
 
+// Exports main agent handler and constants for server.js and tests/run_tests.js
 module.exports = {
   handleChatMessage,
   DEAL_STAGES,

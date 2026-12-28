@@ -1,9 +1,11 @@
+// Holds UI state: demo users list, currently selected user ID, and chat history per user
 const state = {
   users: [],
   activeUserId: 'u_sp1',
   messagesByUser: {}
 };
 
+// Caches references to key HTML elements on the page
 const els = {
   userList: document.getElementById('userList'),
   scopeBadge: document.getElementById('scopeBadge'),
@@ -23,6 +25,7 @@ const els = {
   suggestions: document.getElementById('suggestions')
 };
 
+// Security helper: escapes <, >, &, " to prevent XSS injection when rendering text in the browser
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -31,6 +34,7 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+// Safely formats **bold**, *italic*, and `code` in chat bubbles after escaping HTML
 function renderMarkdownLite(text) {
   let html = escapeHtml(text);
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -39,6 +43,7 @@ function renderMarkdownLite(text) {
   return html;
 }
 
+// Formats numbers in Indian Rupees (e.g. ₹4,50,000) and timestamps for the UI
 function formatINR(val) {
   return '₹' + Number(val || 0).toLocaleString('en-IN');
 }
@@ -49,6 +54,7 @@ function formatTime(iso) {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+// Returns the active user object and initializes their welcome chat message if empty
 function activeUser() {
   return state.users.find(u => u.id === state.activeUserId);
 }
@@ -69,6 +75,7 @@ function getMessages() {
   return state.messagesByUser[state.activeUserId];
 }
 
+// Renders the left-sidebar role switcher buttons (CEO & Salespeople)
 function renderUsers() {
   els.userList.innerHTML = '';
   for (const u of state.users) {
@@ -91,6 +98,7 @@ function renderUsers() {
   }
 }
 
+// Renders all chat bubbles in the center panel with color-coded intent badges
 function renderMessages() {
   const list = getMessages();
   els.messages.innerHTML = '';
@@ -119,6 +127,7 @@ function renderMessages() {
   els.messages.scrollTop = els.messages.scrollHeight;
 }
 
+// Updates the scope badge, header metrics, Groq/Local pill, and read-only Audit/Data/Bin tabs
 function renderInspector(data) {
   const isCeo = data.user.role === 'CEO';
   els.scopeBadge.className = 'scope-badge ' + (isCeo ? 'ceo' : 'sales');
@@ -222,6 +231,7 @@ function renderInspector(data) {
     : '<div class="empty-state">Bin is empty.</div>';
 }
 
+// Fetches the latest RBAC-filtered state from the server to refresh the right-side inspector
 async function refreshState() {
   const res = await fetch('/api/state', {
     headers: { 'x-user-id': state.activeUserId }
@@ -230,6 +240,7 @@ async function refreshState() {
   renderInspector(data);
 }
 
+// Sends a user chat message to POST /api/chat, shows the AI reply, and refreshes the inspector
 async function sendMessage(text) {
   const trimmed = text.trim();
   if (!trimmed) return;
@@ -285,6 +296,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   });
 });
 
+// Loads demo users from /api/users when the page first opens and renders the initial screen
 async function init() {
   const res = await fetch('/api/users');
   const data = await res.json();

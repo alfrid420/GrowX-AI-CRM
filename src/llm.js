@@ -8,9 +8,11 @@
  *   and executed by deterministic code in src/agent.js with RBAC + 2-step delete + audit log.
  */
 
+// Groq API endpoint and default open-source model (Llama 3.3 70B)
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const DEFAULT_MODEL = 'openai/gpt-oss-20b';
 
+// Reads GROQ_API_KEY and GROQ_MODEL from environment variables and checks if a real key is set
 function getGroqConfig() {
   const apiKey = (process.env.GROQ_API_KEY || '').trim();
   const model = (process.env.GROQ_MODEL || DEFAULT_MODEL).trim();
@@ -18,6 +20,7 @@ function getGroqConfig() {
   return { apiKey, model, configured };
 }
 
+// Instructions telling Groq to act ONLY as a JSON intent parser (never executes actions or sees DB data)
 const SYSTEM_PROMPT = `You are an intent parser for a strict 2-table CRM (tables: "leads" and "deals").
 You NEVER execute actions directly and NEVER guess missing required fields.
 Convert the user's message into a single JSON object matching this schema:
@@ -59,6 +62,7 @@ Rules:
 - Convert Indian units: "5 lakh" -> 500000, "1.2 cr" -> 12000000, "80k" -> 80000.
 - Output ONLY valid JSON.`;
 
+// Calls Groq API with only the user's message (8s timeout, temperature 0) and returns structured JSON intent
 async function parseIntentWithGroq(userMessage, { timeoutMs = 8000 } = {}) {
   const { apiKey, model, configured } = getGroqConfig();
   if (!configured) {
@@ -109,6 +113,7 @@ async function parseIntentWithGroq(userMessage, { timeoutMs = 8000 } = {}) {
   }
 }
 
+// Exports Groq config and intent parser for agent.js and server.js
 module.exports = {
   getGroqConfig,
   parseIntentWithGroq,
