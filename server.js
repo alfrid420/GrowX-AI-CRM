@@ -56,18 +56,22 @@ function sendJSON(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-// Helper: reads incoming POST request body safely, rejects payloads > 1 MB, and parses JSON
+// Helper: reads incoming POST request body safely, stops collecting and rejects once if > 1 MB, and parses JSON
 function readJSONBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
+    let done = false;
     req.on('data', chunk => {
+      if (done) return;
       body += chunk;
       if (body.length > 1e6) {
-        req.destroy();
+        done = true;
         reject(new Error('Payload too large'));
       }
     });
     req.on('end', () => {
+      if (done) return;
+      done = true;
       if (!body) return resolve({});
       try {
         resolve(JSON.parse(body));
@@ -75,7 +79,11 @@ function readJSONBody(req) {
         reject(new Error('Invalid JSON'));
       }
     });
-    req.on('error', reject);
+    req.on('error', err => {
+      if (done) return;
+      done = true;
+      reject(err);
+    });
   });
 }
 
@@ -89,11 +97,11 @@ function resolveUser(req, parsedUrl, body) {
   return getUserById(String(userId));
 }
 
-// Helper: serves frontend files from public/ and blocks path traversal attacks (e.g. ../../.env)
+// Helper: serves frontend files from public/ and blocks path traversal attacks (including sibling folders like public2/)
 function serveStatic(res, pathname) {
   const safePath = pathname === '/' ? '/index.html' : pathname;
   const fullPath = path.normalize(path.join(PUBLIC_DIR, safePath));
-  if (!fullPath.startsWith(PUBLIC_DIR)) {
+  if (fullPath !== PUBLIC_DIR && !fullPath.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
@@ -184,8 +192,13 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Demo reset helper (resets sample data to initial state)
+    // Demo reset helper: CEO-only so salespeople or visitors cannot wipe demo data
     if (req.method === 'POST' && pathname === '/api/reset') {
+      const user = resolveUser(req, parsedUrl, null);
+      if (!user) return sendJSON(res, 401, { error: 'Invalid user identity' });
+      if (user.role !== 'CEO') {
+        return sendJSON(res, 403, { error: 'Only the CEO can reset demo data.' });
+      }
       resetDB();
       return sendJSON(res, 200, { ok: true, message: 'Sample CRM data reset to initial state.' });
     }

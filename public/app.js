@@ -280,8 +280,16 @@ els.suggestions.addEventListener('click', e => {
   if (btn) sendMessage(btn.dataset.prompt);
 });
 
+// Sends active user ID so only the CEO is allowed to reset demo data
 els.resetBtn.addEventListener('click', async () => {
-  await fetch('/api/reset', { method: 'POST' });
+  const res = await fetch('/api/reset', {
+    method: 'POST',
+    headers: { 'x-user-id': state.activeUserId }
+  });
+  if (!res.ok) {
+    alert('Only the CEO can reset demo data.');
+    return;
+  }
   state.messagesByUser = {};
   renderMessages();
   refreshState();

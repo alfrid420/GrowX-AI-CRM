@@ -14,7 +14,8 @@ const DEAL_STAGES = ['discovery', 'proposal', 'negotiation', 'won', 'lost'];
 const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'disqualified'];
 const STALE_DAYS_THRESHOLD = 7;
 
-// Calculates how many days have passed since a deal's last activity
+// Calculates how many days have passed since a deal's last activity.
+// Uses a fixed reference date (2026-12-24) so the stuck-deal demo is stable; in production use new Date().
 function daysSince(isoString) {
   const now = new Date('2026-12-24T15:30:00.000Z').getTime();
   const then = new Date(isoString).getTime();
@@ -452,8 +453,11 @@ async function handleChatMessage({ user, message }) {
   // STEP 4: OPTIONAL GROQ LLM INTENT PARSING (NEVER RECEIVES OTHER USERS' DATA)
   // If GROQ_API_KEY is set, Groq ONLY translates the user's message into a structured
   // intent JSON. Every action below is still enforced deterministically by code.
+  // Skip Groq for "convert lead to deal" requests because llm.js has no convert intent yet,
+  // so letting the local convert block (4D2) handle it avoids a wrong clarifying question.
+  const isConvertLeadToDeal = /\b(convert|move|turn|promote)\b/i.test(lower) && (/\blead\b/i.test(lower) || /\bl-?\d+\b/i.test(lower)) && /\bdeals?\b/i.test(lower);
   let groqIntent = null;
-  if (groqCfg.configured) {
+  if (groqCfg.configured && !isConvertLeadToDeal) {
     const llmResult = await parseIntentWithGroq(raw);
     if (llmResult.ok && llmResult.parsed && llmResult.parsed.intent) {
       groqIntent = llmResult.parsed;
@@ -1132,7 +1136,7 @@ async function handleChatMessage({ user, message }) {
 
     const stageStr = Object.entries(byStage).map(([k, v]) => `\`${k}\`: ${v}`).join(' · ');
     return {
-      reply: `**Pipeline Summary** *(scope: ${user.role === 'CEO' ? 'All Records' : user.name + ' only'})*:\n- **Active Leads**: ${visibleLeads.length}\n- **Open Deals**: ${openDeals.length} (${formatINR(totalPipeline)})\n- **Won Revenue**: ${formatINR(totalWon)} (${wonDeals.length} deal)\n- **Stuck Deals (7d+)**: ${stuckCount}\n- **Stages**: ${stageStr || 'none'}`,
+      reply: `**Pipeline Summary** *(scope: ${user.role === 'CEO' ? 'All Records' : user.name + ' only'})*:\n- **Active Leads**: ${visibleLeads.length}\n- **Open Deals**: ${openDeals.length} (${formatINR(totalPipeline)})\n- **Won Revenue**: ${formatINR(totalWon)} (${wonDeals.length} deal)\n- **Stuck Deals (${STALE_DAYS_THRESHOLD}d+)**: ${stuckCount}\n- **Stages**: ${stageStr || 'none'}`,
       intent: 'READ_SUMMARY',
       access,
       auditEvent: audit,

@@ -227,10 +227,12 @@ function loadDB() {
   return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
 }
 
-// Saves the updated CRM database back to crm_store.json on disk
+// Saves the updated CRM database safely: writes to a temp file first, then renames over crm_store.json
 function saveDB(db) {
   ensureStore();
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  const tmpFile = `${DB_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf8');
+  fs.renameSync(tmpFile, DB_FILE);
 }
 
 // Resets the CRM back to the clean initial sample data (used by tests and Reset button)

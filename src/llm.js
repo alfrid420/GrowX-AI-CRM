@@ -8,7 +8,7 @@
  *   and executed by deterministic code in src/agent.js with RBAC + 2-step delete + audit log.
  */
 
-// Groq API endpoint and default open-source model (Llama 3.3 70B)
+// Groq API endpoint and default open-source model (openai/gpt-oss-20b)
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const DEFAULT_MODEL = 'openai/gpt-oss-20b';
 
